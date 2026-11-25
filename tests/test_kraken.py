@@ -143,9 +143,10 @@ class TestFetchCommand(unittest.TestCase):
     def test_one_failure_does_not_stop_the_rest(self):
         api = FakeKraken({"ETHXBT": [C1, C2], "XBTUSD": [C1, C2, C3]}, fail={"ETHXBT"})
         with mock.patch.object(config, "FETCH_PAIRS", ["ETHXBT", "XBTUSD"]):
-            out = self.run_main(["--interval", "60"], api)
-        self.assertIn("ETHXBT        60 min  FAILED: OSError: connection reset", out)
-        self.assertIn("XBTUSD        60 min  +2", out)
+            out = self.run_main(["--source", "kraken", "--interval", "60"], api)
+        self.assertIn("kraken   ETHXBT        60 min  FAILED: OSError: connection reset", out)
+        self.assertIn("kraken   XBTUSD        60 min  +2", out)
+        self.assertNotIn("coinbase", out)
         self.assertIn("1 fetch(es) failed", out)
 
     def test_import_and_list(self):

@@ -42,6 +42,14 @@ FETCH_PAIRS = ["ETHXBT", "XBTUSD", "ETHUSD"]
 FETCH_INTERVALS = [60, 240, 1440]     # hourly (30 days), 4-hour (120 days), daily (~2 years)
 FETCH_PAUSE_S = 1.5                   # seconds between API calls
 
-# Your Kraken fees, % per order (maker / taker; reduced tier 0.22 / 0.38).
-KRAKEN_MAKER_PCT = 0.30
+# Coinbase products (public candles, no key): (product, interval in minutes). These books
+# charge 0% maker for you and are limit-only, so the backtest needs the 1-minute highs/lows
+# to tell whether the market traded through an order's price. Coinbase only makes a candle
+# for a minute with a trade, so quiet minutes are missing.
+COINBASE_FETCH = [("CBETH-ETH", 1), ("USDT-USDC", 1)]
+COINBASE_BACKFILL_DAYS = 30           # first run: about 124 requests per product at 1 minute
+COINBASE_PAUSE_S = 0.25               # between Coinbase pages
+
+# Your Kraken fees, % per order (Nov 25, 2026: maker 0.28%, next tier 0.20%).
+KRAKEN_MAKER_PCT = 0.28
 KRAKEN_TAKER_PCT = 0.60

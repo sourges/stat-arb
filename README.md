@@ -13,7 +13,7 @@ never the live database, and opens them read-only.
 py -3.14 -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-python -m unittest            (expect: Ran 72 tests ... OK)
+python -m unittest            (expect: Ran 80 tests ... OK)
 ```
 
 ## Getting data
@@ -93,13 +93,32 @@ python pairs.py --interval 60 --window 168      hourly, z over the last week
   cointegration; 4 orders per round trip if beta isn't 1). It compares a typical stretch
   (2 x recent std) with your maker round trip. beta is fitted on all the data (hindsight).
 
+## Coinbase candles (0%-maker pegged pairs)
+
+Coinbase charges you 0% maker on pegged books like CBETH-ETH and USDT-USDC (limit-only).
+`fetch.py` also pulls their public 1-minute candles (no key) into `candles.sqlite`, source
+`coinbase`:
+
+```
+python fetch.py                     Kraken and Coinbase (config.FETCH_* and config.COINBASE_FETCH)
+python fetch.py --source coinbase   Coinbase only
+python fetch.py --source coinbase --pair CBETH-ETH --interval 1
+```
+
+- First run: the last `COINBASE_BACKFILL_DAYS` (30) days, in pages of 350 candles (~124 requests
+  per product at 1 minute). Later runs fetch only what finished since.
+- Coinbase only makes a candle for a minute with a trade, so quiet minutes are missing. The
+  backtest uses the highs/lows to judge whether a resting limit order would really have filled.
+- Coinbase's live best bid/ask for these pairs is recorded by arb-scanner (table cex_quotes,
+  same minute as the Base quotes) from Nov 25, 2026.
+
 ## Files
 
 - `load.py` opens a snapshot read-only; best bid/ask across pools per minute; one pool's own quotes (`load_pool`); 1-minute grid (missed minutes = NaN)
 - `stats.py` log spread, rolling z-score (against the window *before* each value), half-life, ADF test, hedge ratio, cointegration test
 - `analyze.py` the report
 - `backtest.py` z-score rotation on one pool, real bid/ask, gas, delay, max hold, sweep, --since/--until
-- `kraken.py` Kraken OHLC API + CSV reader; `candles.py` candles.sqlite; `fetch.py` the fetch command
+- `kraken.py` Kraken OHLC API + CSV reader; `coinbase.py` Coinbase public candles; `candles.py` candles.sqlite; `fetch.py` the fetch command
 - `pairs.py` two-price pair report (hedge ratio, cointegration, half-life, stretch vs fees)
 - `config.py` snapshot path, z window, thresholds. Edit on the main PC and push.
 
