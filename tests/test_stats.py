@@ -60,6 +60,15 @@ class TestZScore(unittest.TestCase):
         z = stats.rolling_zscore(self.s, 5, include_current=True)
         self.assertAlmostEqual(z.iloc[5], 1.670, places=3)
 
+    def test_min_periods_tolerates_missed_minute(self):
+        # One NaN in a 5-step window blanks out default rolling_zscore, but passes with min_periods=4
+        s = pd.Series([2.0, np.nan, 1.0, 0.0, -2.0, 6.0])
+        self.assertTrue(math.isnan(stats.rolling_zscore(s, 5).iloc[5]))
+        z = stats.rolling_zscore(s, 5, min_periods=4)
+        self.assertFalse(math.isnan(z.iloc[5]))
+        # prior 4 non-NaN values: [2, 1, 0, -2], mean=0.25, sample std=sqrt(8.75/3)=1.7078 -> z=(6-0.25)/1.7078=3.367
+        self.assertAlmostEqual(z.iloc[5], 3.367, places=3)
+
 
 class TestHalfLife(unittest.TestCase):
     def test_halving_series_is_one_step(self):

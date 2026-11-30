@@ -94,7 +94,8 @@ def simulate(bars, window, entry_z, exit_z=0.0, side="both", size_usd=100.0,
         raise ValueError("delay can't be negative")
     bid, ask = fill_prices(bars, size_usd)
     bid, ask = bid.to_numpy(float), ask.to_numpy(float)
-    z = stats.rolling_zscore(bars["mid_bp"].astype(float), window).to_numpy(float)
+    min_periods = max(2, math.ceil(window * 0.8)) if window >= 3 else window
+    z = stats.rolling_zscore(bars["mid_bp"].astype(float), window, min_periods=min_periods).to_numpy(float)
     times = bars.index
     n = len(bars)
     gas_bp = 2 * gas_usd / size_usd * 1e4

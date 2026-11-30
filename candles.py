@@ -74,3 +74,21 @@ def load_close(path, pair, interval, source="kraken"):
     s = pd.Series(df["close"].to_numpy(float), index=pd.to_datetime(df["ts"], unit="s", utc=True),
                   name=pair)
     return s
+
+
+def load_ohlcv(path, pair, interval=1, source="coinbase"):
+    """OHLCV DataFrame on a regular UTC grid (missing/quiet minutes are all-NaN rows)."""
+    cols = ["open", "high", "low", "close", "volume"]
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        df = pd.read_sql(
+            "SELECT ts, open, high, low, close, volume FROM candles"
+            " WHERE source=? AND pair=? AND interval=? ORDER BY ts",
+            conn, params=(source, pair, int(interval)))
+    finally:
+        conn.close()
+    if df.empty:
+        return pd.DataFrame(columns=cols, dtype=float)
+    df.index = pd.to_datetime(df.pop("ts"), unit="s", utc=True)
+    df = df.astype(float)
+    return df.resample(f"{int(interval)}min").last()[cols]

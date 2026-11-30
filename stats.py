@@ -20,7 +20,7 @@ def log_spread(price_a, price_b, beta=1.0):
     return np.log(price_a) - beta * np.log(price_b)
 
 
-def rolling_zscore(s, window, include_current=False):
+def rolling_zscore(s, window, include_current=False, min_periods=None):
     """z = (value - rolling mean) / rolling std, std with N-1 like pandas.
 
     include_current=False (the default) measures each value against the window
@@ -28,9 +28,14 @@ def rolling_zscore(s, window, include_current=False):
     itself (6 after [2,-1,1,0,-2], window 5: z 3.79 against the window before it,
     only 1.67 against [-1,1,0,-2,6]), and in a backtest it quietly uses information
     you wouldn't have treated that way live.
+
+    min_periods defaults to window (a full window of non-NaN values). Passing a
+    smaller min_periods (e.g. 80% of window) keeps a single missed minute from
+    blanking out z for the entire next window.
     """
-    mean = s.rolling(window).mean()
-    std = s.rolling(window).std()
+    mp = window if min_periods is None else min_periods
+    mean = s.rolling(window, min_periods=mp).mean()
+    std = s.rolling(window, min_periods=mp).std()
     if not include_current:
         mean, std = mean.shift(1), std.shift(1)
     return (s - mean) / std
