@@ -6,3 +6,4 @@ venv/
 *.bak
 *.zip
 *.csv
+ws_data/
