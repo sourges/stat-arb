@@ -50,6 +50,13 @@ COINBASE_FETCH = [("CBETH-ETH", 1), ("USDT-USDC", 1)]
 COINBASE_BACKFILL_DAYS = 30           # first run: about 124 requests per product at 1 minute
 COINBASE_PAUSE_S = 0.25               # between Coinbase pages
 
+# OKX US products (public v5 history-candles, no key): (instId, interval in minutes).
+# Kept in a separate database (OKX_CANDLES_PATH) so frozen Level 1 DBs are never overwritten.
+OKX_CANDLES_PATH = "candles_okx.sqlite"
+OKX_FETCH = [("USDC-USDT", 1)]
+OKX_BACKFILL_DAYS = 62                # covers Oct 1 - Nov 30 + warm-up in 0.00001 tick regime
+OKX_PAUSE_S = 0.20                    # well below OKX's 20 req / 2s IP rate limit
+
 # Your Kraken fees, % per order (Nov 25, 2026: maker 0.28%, next tier 0.20%).
 KRAKEN_MAKER_PCT = 0.28
 KRAKEN_TAKER_PCT = 0.60

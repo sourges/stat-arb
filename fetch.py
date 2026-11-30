@@ -21,6 +21,7 @@ import candles
 import coinbase
 import config
 import kraken
+import okx
 
 
 def fetch_one(conn, pair, interval, get=kraken.http_get_json):
@@ -44,6 +45,20 @@ def fetch_coinbase_one(conn, product, interval, get=kraken.http_get_json, now=ti
     return written, candles.last_ts(conn, "coinbase", product, interval)
 
 
+def fetch_okx_one(conn, inst_id, interval, get=kraken.http_get_json, now=time.time,
+                  sleep=time.sleep):
+    """New completed OKX US candles for one instrument. First run: the last
+    OKX_BACKFILL_DAYS days. Returns (written, newest ts)."""
+    since = candles.last_ts(conn, "okx_us", inst_id, interval)
+    end_s = (int(now()) // (int(interval) * 60)) * int(interval) * 60
+    start_s = since + int(interval) * 60 if since is not None else \
+        end_s - config.OKX_BACKFILL_DAYS * 86400
+    rows = okx.fetch_range(inst_id, interval, start_s, end_s, get=get,
+                           pause=config.OKX_PAUSE_S, sleep=sleep)
+    written = candles.insert(conn, "okx_us", inst_id, interval, rows)
+    return written, candles.last_ts(conn, "okx_us", inst_id, interval)
+
+
 def fmt_ts(ts):
     return time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts)) + " UTC" if ts else "-"
 
@@ -57,8 +72,8 @@ def print_list(conn):
 def main(argv=None, get=kraken.http_get_json, sleep=time.sleep, now=time.time):
     ap = argparse.ArgumentParser(description="Fetch Kraken and Coinbase candles into candles.sqlite.")
     ap.add_argument("--db", default=config.CANDLES_PATH)
-    ap.add_argument("--source", choices=["kraken", "coinbase", "all"],
-                    help="default: all, or kraken when --pair is given")
+    ap.add_argument("--source", choices=["kraken", "coinbase", "okx_us", "all"],
+                    help="default: all (kraken+coinbase), or kraken when --pair is given")
     ap.add_argument("--pair")
     ap.add_argument("--interval", type=int)
     ap.add_argument("--import", dest="import_csv", metavar="CSV")
@@ -87,6 +102,11 @@ def main(argv=None, get=kraken.http_get_json, sleep=time.sleep, now=time.time):
                 jobs.append(("coinbase", args.pair, args.interval or 1))
             else:
                 jobs += [("coinbase", p, iv) for p, iv in config.COINBASE_FETCH]
+        if source == "okx_us":
+            if args.pair:
+                jobs.append(("okx_us", args.pair, args.interval or 1))
+            else:
+                jobs += [("okx_us", p, iv) for p, iv in config.OKX_FETCH]
         failed = 0
         for i, (src, pair, interval) in enumerate(jobs):
             if i:
@@ -94,8 +114,10 @@ def main(argv=None, get=kraken.http_get_json, sleep=time.sleep, now=time.time):
             try:
                 if src == "kraken":
                     n, newest = fetch_one(conn, pair, interval, get)
-                else:
+                elif src == "coinbase":
                     n, newest = fetch_coinbase_one(conn, pair, interval, get, now, sleep)
+                else:
+                    n, newest = fetch_okx_one(conn, pair, interval, get, now, sleep)
                 print(f"{src:<9}{pair:<10}{interval:>6} min  +{n:<6} newest {fmt_ts(newest)}")
             except Exception as e:               # one bad pair shouldn't stop the rest
                 failed += 1
