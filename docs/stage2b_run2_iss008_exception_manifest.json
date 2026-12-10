@@ -1,0 +1,39 @@
+{
+  "manifest_version": "iss008_exception_manifest_v1",
+  "created_utc": "2026-12-09T21:27:00Z",
+  "issue_id": "REC2B-007",
+  "related_issue": "ISS-008",
+  "scope_note": "Strictly bound to primary-7d stage2b_run2 event store and stage2c_run1 observational results. Does NOT rewrite the database row, does NOT apply to any other dataset, row, or defect category, and requires exact match (1 recognized exception, 0 unexpected failures).",
+  "dataset_binding": {
+    "session_id": "20261130T221111Z_p3972_ec29bbc6",
+    "schema_version": "stage2b_event_store_v1",
+    "reconstruct_version": "stage2b-1.0.2",
+    "reconstruct_script_sha256": "68856EDA88420272CB6D7317D30C504B2FFBC5537F9A631B77EB633C1550389D",
+    "expected_book_events": 2350588,
+    "expected_live_trades": 1074376,
+    "expected_validity_intervals": 168,
+    "stage2c_run1_screen_version": "stage2c-1.0.1",
+    "stage2c_run1_script_sha256": "2A179A8FEB6482EC4F0F0C9CC56EA533C96B71505273D6E73F4F018010DE8F00",
+    "stage2c_run1_report_sha256": "C51CA1CE6EE5CAEBA56A29F06FA469249E650D9909DF0AAA970C2B1ED8ADE506"
+  },
+  "recognized_exceptions": [
+    {
+      "defect_category": "stale_last_book_seq_cross_gen_invalid_book",
+      "venue": "okx_us",
+      "trade_seq": 1663351,
+      "trade_index": 0,
+      "trade_id": "62360676",
+      "trade_conn_gen": 11,
+      "referenced_book_seq": 1663339,
+      "persisted_book_conn_gen": 11,
+      "actual_referenced_book_conn_gen": 10,
+      "book_indep_valid": 0,
+      "book_recorder_valid": 0,
+      "book_norm_bid_px": null,
+      "book_norm_ask_px": null,
+      "book_primary_age_ms": null,
+      "book_secondary_age_ms": null,
+      "downstream_handling": "treat_book_reference_as_unavailable_preserve_trade"
+    }
+  ]
+}
